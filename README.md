@@ -1,1 +1,3 @@
-This is my first README comment
+Contributer Details
+Name:Patience Okyere Agyapong
+Email:p.okyereagy@alustudent.com
