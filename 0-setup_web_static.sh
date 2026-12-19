@@ -1,38 +1,34 @@
 #!/usr/bin/env bash
 # Sets up web servers for the deployment of web_static
+sudo apt-get -y update
+sudo apt-get -y install nginx
 
-if ! command -v nginx >/dev/null 2>&1; then
-    apt-get -y update
-    apt-get -y install nginx
-fi
+sudo mkdir -p /data/web_static/releases/test/
+sudo mkdir -p /data/web_static/shared/
 
-mkdir -p /data/web_static/releases/test /data/web_static/shared
-
-cat <<'EOF' > /data/web_static/releases/test/index.html
-<html>
+echo "<html>
   <head>
   </head>
   <body>
     Holberton School
   </body>
-</html>
-EOF
+</html>" | sudo tee /data/web_static/releases/test/index.html > /dev/null
 
-ln -sf /data/web_static/releases/test /data/web_static/current
+# Recreate the symbolic link every time the script runs
+sudo rm -rf /data/web_static/current
+sudo ln -s /data/web_static/releases/test/ /data/web_static/current
 
-chown -R ubuntu:ubuntu /data/
+sudo chown -R ubuntu:ubuntu /data/
 
-CONFIG_FILE="/etc/nginx/sites-available/default"
-if [ -f /etc/nginx/sites-enabled/default ]; then
-    CONFIG_FILE="/etc/nginx/sites-enabled/default"
+# Add the hbnb_static location block (only once) after the "server_name _;" line
+if ! grep -q "location /hbnb_static" /etc/nginx/sites-available/default; then
+    sudo sed -i '/server_name _;/a\
+\
+	location /hbnb_static {\
+		alias /data/web_static/current/;\
+	}' /etc/nginx/sites-available/default
 fi
 
-if ! grep -q "location /hbnb_static/" "$CONFIG_FILE"; then
-    sed -i '/server_name _;/a \\n\tlocation /hbnb_static/ {\n\t\talias /data/web_static/current/;\n\t}' "$CONFIG_FILE"
-else
-    sed -i '/location \/hbnb_static\/ {/,/}/c\\tlocation /hbnb_static/ {\n\t\talias /data/web_static/current/;\n\t}' "$CONFIG_FILE"
-fi
-
-service nginx restart || systemctl restart nginx || true
+sudo service nginx restart
 
 exit 0
