@@ -6,8 +6,6 @@ from os.path import exists, isfile
 
 env.hosts = ['<IP web-01>', '<IP web-02>']   # replace with your real IPs
 
-_archive_path = None
-
 
 def do_pack():
     """Create a .tgz archive of web_static in the versions folder.
@@ -47,11 +45,12 @@ def do_deploy(archive_path):
         commands = [
             "rm -rf {}".format(release_path),
             "mkdir -p {}".format(release_path),
-            "tar -xzf /tmp/{} -C {} --strip-components=1".format(
-                file_name, release_path),
+            "tar -xzf /tmp/{} -C {}".format(file_name, release_path),
             "rm /tmp/{}".format(file_name),
+            "mv {0}/web_static/* {0}/".format(release_path),
+            "rm -rf {}/web_static".format(release_path),
             "rm -rf /data/web_static/current",
-            "ln -s {} /data/web_static/current".format(release_path),
+            "ln -sfn {} /data/web_static/current".format(release_path),
         ]
         for cmd in commands:
             if run(cmd).failed:
@@ -65,9 +64,7 @@ def deploy():
     Returns:
         False if no archive was created, otherwise the value of do_deploy.
     """
-    global _archive_path
-    if _archive_path is None:
-        _archive_path = do_pack()
-    if _archive_path is None:
+    archive_path = do_pack()
+    if archive_path is None:
         return False
-    return do_deploy(_archive_path)
+    return do_deploy(archive_path)
