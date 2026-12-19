@@ -20,13 +20,9 @@ sudo ln -s /data/web_static/releases/test/ /data/web_static/current
 
 sudo chown -R ubuntu:ubuntu /data/
 
-# Add the hbnb_static location block (only once) after the "server_name _;" line
+# Add the hbnb_static location block once, right after the first "server {" line
 if ! grep -q "location /hbnb_static" /etc/nginx/sites-available/default; then
-    sudo sed -i '/server_name _;/a\
-\
-	location /hbnb_static {\
-		alias /data/web_static/current/;\
-	}' /etc/nginx/sites-available/default
+    sudo sed -i '0,/^server {/s|^server {|server {\n\tlocation /hbnb_static {\n\t\talias /data/web_static/current/;\n\t}\n|' /etc/nginx/sites-available/default
 fi
 
 sudo service nginx restart
